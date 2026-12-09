@@ -41,6 +41,12 @@ pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca route /admin/crea
 pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca route /project --method GET
 ```
 
+A listing longer than 50000 rows (e.g. `route /project/MOH-Q/files`) is sent by the API in pages. `route` gets
+the pages one after the other and prints them as one reply, `{"DB_ACTION_OUTPUT": [...], "next_after_id": null}`,
+so `jq '.DB_ACTION_OUTPUT[]'` works as before; it keeps one page in memory at a time. If a page fails, pt-cli exits
+with an error and leaves unfinished JSON. To page by hand, put `limit` (and `after_id`) in the json yourself:
+`route '/project/MOH-Q/files?json={"limit": 1000}'` prints that one page with its `next_after_id`.
+
 To create a project with optional JSON metadata, use the dedicated command:
 
 ```bash

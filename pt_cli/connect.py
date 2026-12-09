@@ -6,6 +6,7 @@ import json
 import os
 import pickle
 import re
+import threading
 import time
 import weakref
 import logging
@@ -65,6 +66,43 @@ class NotAllowedError(Error):
 class WrongUrlError(Error):
     """No API answers at --url-root, or the path isn't one of its routes: nothing was sent to the API"""
     exit_code = 6
+
+
+# Seconds before pt-cli says it is still waiting for the API, then how often it updates the count
+WAIT_NOTICE, WAIT_UPDATE = 5, 5
+STOPPED_READ = ("The API may still work on this request for a while (a query stops after 2 minutes at most); "
+                "sending it again is safe.")
+STOPPED_WRITE = ("The API will still finish this write: check what it did (e.g. with route or digest) before "
+                 "sending it again.")
+
+
+class waiting_notice:
+    """While a request runs, in a terminal: 'Waiting for the API: 15 s' on stderr, cleared at the end."""
+
+    def __enter__(self):
+        self.done = threading.Event()
+        self.shown = False
+        if sys.stderr.isatty():
+            self.thread = threading.Thread(target=self.show, daemon=True)
+            self.thread.start()
+        return self
+
+    def show(self):
+        start = time.monotonic()
+        if self.done.wait(WAIT_NOTICE):
+            return
+        while not self.done.is_set():
+            self.shown = True
+            sys.stderr.write(f"\rWaiting for the API: {int(time.monotonic() - start)} s (Ctrl-C stops waiting)")
+            sys.stderr.flush()
+            self.done.wait(WAIT_UPDATE)
+
+    def __exit__(self, *exc):
+        self.done.set()
+        if self.shown:
+            sys.stderr.write("\r" + " " * 60 + "\r")
+            sys.stderr.flush()
+        return False
 
 
 URL_HINT = ("Check --url-root (or url_root in ~/.config/pt_cli/connect.yaml): the API's address alone, "
@@ -284,12 +322,24 @@ class OAuthNego():
                 raise BusyError(f"{self.refusal(response)} (Gave up after retrying for {self.retry_for} s: --retry-for.)")
             attempt += 1
             logger.warning(f"Database busy with another write: retrying in {delay} s (attempt {attempt})")
-            time.sleep(int(delay))
+            try:
+                time.sleep(int(delay))
+            except KeyboardInterrupt:
+                sys.stderr.write("\nStopped: nothing was done, the database was busy with another write.\n")
+                sys.exit(130)
 
     def send(self, method, url, **kwargs):
-        """One HTTP request: the response, or WrongUrlError when no server answers at url (not a traceback)"""
+        """
+        One HTTP request: the response, or WrongUrlError when no server answers at url (not a traceback). In a
+        terminal, says it is still waiting after WAIT_NOTICE seconds. Ctrl-C stops waiting (exit 130), but not the
+        API's work: the message says what that means for a read or a write.
+        """
         try:
-            return self.s.request(method, url, **kwargs)
+            with waiting_notice():
+                return self.s.request(method, url, **kwargs)
+        except KeyboardInterrupt:
+            sys.stderr.write("\nStopped waiting. " + (STOPPED_READ if method == "GET" else STOPPED_WRITE) + "\n")
+            sys.exit(130)
         except requests.exceptions.SSLError:
             reason = "its TLS certificate isn't valid (is it the API?)"
         except requests.exceptions.Timeout:

@@ -14,6 +14,7 @@ from pt_cli.admin import register_admin_commands
 from pt_cli.digest import register_digest_commands
 from pt_cli.ingest import register_ingest_commands
 from pt_cli.modification import register_modification_commands
+from pt_cli import paging
 from pt_cli.sample_group import register_sample_group_commands
 
 from .__version__ import __version__
@@ -153,7 +154,12 @@ def main(args=None, set_logger=True):
             response = connector_session.post(url, post_data or '')
         else:
             logger.debug(f'GET from {url}')
-            response = connector_session.get(url)
+            parts = paging.split(url)
+            response = paging.get_unless_paged(connector_session, url) if parts else connector_session.get(url)
+            if response is paging.PAGED:
+                logger.info(f'{url} is longer than a page: getting it page by page')
+                return paging.write(sys.stdout, paging.pages(connector_session.get, *parts))
+
 
         if isinstance(response, list) and response:
             return sys.stdout.write('\n'.join([json.dumps(item) for item in response]))
