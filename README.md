@@ -113,7 +113,7 @@ pt-cli --url-root https://project-tracking.c3g-app.dev-sd4h.ca login
 ```
 
 Open the URL in any browser, enter the code and log in with your institution. pt-cli keeps the token in
-`~/.config/pt_cli/tokens/<API host>.json` (only you can read it; `token_file` in `connect.yaml` changes it) and
+`~/.config/pt_cli/tokens/<API host>.json` (`<scheme>_<API host>.json` for an address that isn't https; only you can read it; `token_file` in `connect.yaml` changes it) and
 refreshes it by itself. In a terminal, any command logs you in when needed. Scripts and cron jobs never do: run
 `pt-cli login` in a terminal first.
 
