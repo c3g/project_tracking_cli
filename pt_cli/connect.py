@@ -4,12 +4,14 @@ import inspect
 import getpass
 import json
 import os
+import pathlib
 import pickle
 import re
 import threading
 import time
 import weakref
 import logging
+import urllib.parse
 
 import requests
 import bs4
@@ -64,7 +66,7 @@ class NotAllowedError(Error):
 
 
 class WrongUrlError(Error):
-    """No API answers at --url-root, or the path isn't one of its routes: nothing was sent to the API"""
+    """No API answers at --url-root, the connection failed, or the path isn't one of its routes"""
     exit_code = 6
 
 
@@ -74,6 +76,17 @@ STOPPED_READ = ("The API may still work on this request for a while (a query sto
                 "sending it again is safe.")
 STOPPED_WRITE = ("The API will still finish this write: check what it did (e.g. with route or digest) before "
                  "sending it again.")
+
+
+def default_token_file(url_root):
+    """
+    ~/.config/pt_cli/tokens/<host>.json for an https API, <scheme>_<host>.json otherwise: an http address never gets
+    the token of the https one. A port's ':' becomes '_' (not valid in Windows file names).
+    """
+    parsed = urllib.parse.urlparse(url_root)
+    host = (parsed.netloc or "default").replace(":", "_")
+    name = host if parsed.scheme in ("https", "") else f"{parsed.scheme}_{host}"
+    return pathlib.Path(f"~/.config/pt_cli/tokens/{name}.json").expanduser()
 
 
 class waiting_notice:
@@ -207,7 +220,7 @@ class OAuthNego():
 
     def __init__(self, root, session_file, token_file=None):
         self.root = root.strip('/')
-        self.token = BearerToken(self.root, token_file)
+        self.token = BearerToken(self.root, token_file or default_token_file(self.root))
         self.cookies = {}
         self.user = None
         self.password = None
@@ -269,9 +282,12 @@ class OAuthNego():
     def maybe_json(self, data, status=None):
         try:
             loads = json.loads(data)
+            if isinstance(loads, dict) and loads.get("DB_ACTION_ERROR"):
+                raise refused_error(status)(loads.get("DB_ACTION_ERROR"), status)
+            if status is not None and status >= 400:
+                # An error status without the API's envelope (e.g. a proxy's JSON) is still a failure, never a success
+                raise refused_error(status)(data, status)
             if isinstance(loads, dict):
-                if loads.get("DB_ACTION_ERROR"):
-                    raise refused_error(status)(loads.get("DB_ACTION_ERROR"), status)
                 if loads.get("DB_ACTION_WARNING"):
                     db_action_warning = loads.get("DB_ACTION_WARNING")
                     if isinstance(db_action_warning, list):
@@ -302,9 +318,12 @@ class OAuthNego():
         """The DB_ACTION_ERROR of a refused request, or its text"""
         try:
             error = response.json().get("DB_ACTION_ERROR")
-            return "\n".join(error) if isinstance(error, list) else str(error)
         except (ValueError, AttributeError):
             return response.text
+        if not error:
+            # JSON without the envelope (e.g. a proxy's {"detail": ...}): its text says more than 'None'
+            return response.text
+        return "\n".join(error) if isinstance(error, list) else str(error)
 
     def request(self, method, path, data=None):
         """
@@ -316,7 +335,8 @@ class OAuthNego():
         while True:
             response = self.request_once(method, path, data)
             delay = response.headers.get('Retry-After', '')
-            if response.status_code != 503 or not delay.isdigit():
+            # Only the API's own "database busy" refusal (in its envelope) guarantees nothing was done: retry only it
+            if response.status_code != 503 or not delay.isdigit() or "DB_ACTION_ERROR" not in response.text:
                 return self.maybe_json(response.text, response.status_code)
             if time.monotonic() + int(delay) > deadline:
                 raise BusyError(f"{self.refusal(response)} (Gave up after retrying for {self.retry_for} s: --retry-for.)")
@@ -345,7 +365,10 @@ class OAuthNego():
         except requests.exceptions.Timeout:
             reason = "it didn't answer in time"
         except requests.exceptions.ConnectionError:
-            reason = "no server answers at this name and port"
+            reason = "the connection failed (no server at this name and port, or the connection was cut)"
+            if method != "GET":
+                reason += ("; if it was cut after sending, the API may have saved this write: check before sending "
+                           "it again")
         except requests.RequestException as error:
             # e.g. an address without http(s)://
             reason = str(error)

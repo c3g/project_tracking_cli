@@ -9,7 +9,7 @@ import urllib.parse
 import shtab
 import yaml
 
-from pt_cli.connect import NotLoggedInError, Pt_Cli
+from pt_cli.connect import NotLoggedInError, Pt_Cli, default_token_file
 from pt_cli.admin import register_admin_commands
 from pt_cli.digest import register_digest_commands
 from pt_cli.ingest import register_ingest_commands
@@ -73,7 +73,7 @@ def main(args=None, set_logger=True):
     config = {
         "url_root": "https://project-tracking.c3g-app.sd4h.ca",
         "session_file": "~/.pt_cli",
-        # Default: ~/.config/pt_cli/tokens/<API host>.json, one token per API
+        # Default: ~/.config/pt_cli/tokens/<API host>.json, one token per API (<scheme>_<host>.json if not https)
         "token_file": None,
         "project": None,
         # Seconds to retry a write refused because its database is busy with another write
@@ -108,7 +108,7 @@ def main(args=None, set_logger=True):
 
     if parsed.info:
         if not config['token_file']:
-            config['token_file'] = f"~/.config/pt_cli/tokens/{url_root.netloc or 'default'}.json"
+            config['token_file'] = default_token_file(url_root.geturl())
         sys.stdout.write('Config:\n')
         for key, value in config.items():
             if key == 'password' and value:
@@ -117,9 +117,8 @@ def main(args=None, set_logger=True):
         sys.exit(0)
 
     session_file = pathlib.Path(config['session_file']).expanduser()
-    token_file = pathlib.Path(
-        config['token_file'] or f"~/.config/pt_cli/tokens/{url_root.netloc or 'default'}.json"
-    ).expanduser()
+    token_file = pathlib.Path(config['token_file']).expanduser() if config['token_file'] \
+        else default_token_file(url_root.geturl())
     connector_session = Pt_Cli(config['project'], config['user'], config['password'], parsed.quiet, url_root.geturl(),
                                session_file=session_file, token_file=token_file)
     connector_session.retry_for = int(config['retry_for'])
