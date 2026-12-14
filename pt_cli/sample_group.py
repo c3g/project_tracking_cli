@@ -19,7 +19,7 @@ class SampleGroup:
     def help(self):
         return (
             f"All {self.__tool_name__} sub commands, to list and edit the groups of samples analysed together. "
-            f"Use 'pt_cli {self.__tool_name__} --help' to see more details."
+            f"Use 'pt-cli {self.__tool_name__} --help' to see more details."
         )
 
 

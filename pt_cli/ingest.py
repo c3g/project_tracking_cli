@@ -28,7 +28,7 @@ class Ingest:
     def help(self):
         return (
             f"All {self.__tool_name__} sub commands, those encapsulate all operation pushing "
-            f"information into the database. Use 'pt_cli {self.__tool_name__} --help' to see more details."
+            f"information into the database. Use 'pt-cli {self.__tool_name__} --help' to see more details."
         )
 
 

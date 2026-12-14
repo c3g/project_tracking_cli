@@ -3,11 +3,11 @@ requires = ["pdm-backend"]
 build-backend = "pdm.backend"
 
 [project]
-name = "pt_cli"
+name = "pt-cli"
 dynamic = ["version"]
 authors = [
   { name="P-O Quirion", email="po.quirion@mcgill.ca" },
-  { name="Paul Streteowich", email="paul.stretenowich@mcgill.ca" },
+  { name="Paul Stretenowich", email="paul.stretenowich@mcgill.ca" },
 ]
 description = "python client for the DB to track C3G assembler"
 readme = "README.md"
@@ -40,8 +40,8 @@ oidc = []
 pt-cli =  "pt_cli.cli:main"
 
 [project.urls]
-"Homepage" = "https://github.com/C3G/pt_cli"
-"Bug Tracker" = "https://github.com/pypa/pt_cli/issues"
+"Homepage" = "https://github.com/c3g/project_tracking_cli"
+"Bug Tracker" = "https://github.com/c3g/project_tracking_cli/issues"
 
 [tool.pdm]
 allow-direct-references = true

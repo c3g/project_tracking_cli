@@ -27,7 +27,7 @@ class Admin:
     def help(self):
         return (
             f"All {self.__tool_name__} sub commands, those encapsulate admin-restricted operations. "
-            f"Use 'pt_cli {self.__tool_name__} --help' to see more details."
+            f"Use 'pt-cli {self.__tool_name__} --help' to see more details."
         )
 
 

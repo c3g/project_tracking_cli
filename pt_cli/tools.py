@@ -17,7 +17,7 @@ class BadArgumentError(Error):
         if message:
             self.message = message
         else:
-            self.message = "Either use --input-json OR general option --data/--data-file from pt_cli"
+            self.message = "Either use --input-json OR general option --data/--data-file of pt-cli"
         self.args = (f"{type(self).__name__}: {self.message}",)
         sys.exit(str(self))
 
@@ -72,7 +72,7 @@ def unroll(string):
 
 class AddCMD:
     """
-    AddCMD is the basic class to write pt_cli tools.
+    AddCMD is the basic class to write pt-cli subcommands.
     To create a new subcommand, create a child class 
     and write help(), arguments() and func() methods 
     """

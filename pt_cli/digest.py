@@ -27,7 +27,7 @@ class Digest:
     def help(self):
         return (
             f"All {self.__tool_name__} sub commands, those encapsulate all operation pulling "
-            f"information from the database. Use 'pt_cli {self.__tool_name__} --help' to see more details."
+            f"information from the database. Use 'pt-cli {self.__tool_name__} --help' to see more details."
         )
 
 
@@ -277,7 +277,7 @@ class PairFile(AddCMD):
         self.parser.add_argument('--sample_id', help='Sample ID to be selected', nargs='+')
         self.parser.add_argument('--readset_id', help='Readset ID to be selected', nargs='+')
         self.parser.add_argument('--nucleic_acid_type', help="nucleic_acid_type data type", required=False, choices=["DNA", "RNA"])
-        self.parser.add_argument('--endpoint', help="Without effect, only here to be able to use the same command as the one used with 'pt_cli digest readset_file'")
+        self.parser.add_argument('--endpoint', help="Without effect, only here to be able to use the same command as the one used with 'pt-cli digest readset_file'")
         self.parser.add_argument('--input-json', help="Json file with sample/readset and endpoint to be selected", type=argparse.FileType('r')).complete = shtab.FILE  # type: ignore[attr-defined]
 
     @property
