@@ -228,6 +228,9 @@ class OncoanalyserSamplesheet(ReadsetFile):
             groups.setdefault(row["group_id"], []).append(row)
         os.makedirs(self.output_file, exist_ok=True)
         for group_id, rows in groups.items():
+            # The API checks group names, but a file name from a server stays in --output-dir all the same
+            if not group_id or group_id != os.path.basename(group_id) or group_id in (".", "..") or "\\" in group_id:
+                raise BadArgumentError(f"Group id {group_id!r} can't be a file name: nothing written for it.")
             path = os.path.join(self.output_file, f"{group_id}.samplesheet.csv")
             with open(path, "w", encoding="utf-8", newline="") as out_samplesheet:
                 csv_writer = csv.DictWriter(out_samplesheet, fieldnames=self.SAMPLESHEET_HEADER, lineterminator="\n")
