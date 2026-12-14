@@ -78,7 +78,9 @@ class RunProcessing(AddCMD):
         self.project_from_payload(safe_json_loads(self.run_processing_input))
 
         self.run_processing_input = safe_json_loads(self.run_processing_input)
-        self.run_processing_input["force"] = parsed_args.force
+        # Only when given: a "force" in the JSON stays as sent otherwise
+        if parsed_args.force:
+            self.run_processing_input["force"] = True
         if parsed_args.allow_missing_md5sum:
             self.run_processing_input["allow_missing_md5sum"] = True
         self.run_processing_input = json.dumps(self.run_processing_input, ensure_ascii=False, indent=4)
@@ -168,7 +170,9 @@ class Analysis(AddCMD):
         self.project_from_payload(safe_json_loads(self.analysis_input))
 
         self.analysis_input = safe_json_loads(self.analysis_input)
-        self.analysis_input["force"] = parsed_args.force
+        # Only when given: a "force" in the JSON stays as sent otherwise
+        if parsed_args.force:
+            self.analysis_input["force"] = True
         if parsed_args.allow_missing_md5sum:
             self.analysis_input["allow_missing_md5sum"] = True
         self.analysis_input = json.dumps(self.analysis_input, ensure_ascii=False, indent=4)
