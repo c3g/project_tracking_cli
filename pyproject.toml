@@ -3,18 +3,23 @@ requires = ["pdm-backend"]
 build-backend = "pdm.backend"
 
 [project]
-name = "pt_cli"
+name = "pt-cli"
 dynamic = ["version"]
 authors = [
   { name="P-O Quirion", email="po.quirion@mcgill.ca" },
-  { name="Paul Streteowich", email="paul.stretenowich@mcgill.ca" },
+  { name="Paul Stretenowich", email="paul.stretenowich@mcgill.ca" },
 ]
 description = "python client for the DB to track C3G assembler"
 readme = "README.md"
-requires-python = ">=3.10.7"
+requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Operating System :: OS Independent",
 ]
 dependencies = [
@@ -23,14 +28,20 @@ dependencies = [
     "beautifulsoup4>=4.12",
     "html5lib",
     "shtab",
+    # Login to an API that checks COmanage tokens itself (AUTH_MODE 'oidc')
+    "c3g-oidc>=0.2.3",
 ]
+
+[project.optional-dependencies]
+# Kept for 'pip install pt_cli[oidc]' in older docs and scripts: c3g-oidc is now required
+oidc = []
 
 [project.scripts]
 pt-cli =  "pt_cli.cli:main"
 
 [project.urls]
-"Homepage" = "https://github.com/C3G/pt_cli"
-"Bug Tracker" = "https://github.com/pypa/pt_cli/issues"
+"Homepage" = "https://github.com/c3g/project_tracking_cli"
+"Bug Tracker" = "https://github.com/c3g/project_tracking_cli/issues"
 
 [tool.pdm]
 allow-direct-references = true
