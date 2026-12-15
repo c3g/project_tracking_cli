@@ -158,7 +158,8 @@ refused this way.
 | 3 | Not logged in, or the login expired and can't be refreshed | `pt-cli login` in a terminal |
 | 4 | Logged in, but your groups don't give the role this needs on the project's database | Ask for the group in COmanage |
 | 5 | A write's database stayed busy with other writes for longer than `--retry-for`: nothing was done | Run it again later |
-| 6 | No API answers at `--url-root`, or the path isn't one of its routes | Use the API's address alone, e.g. `https://project-tracking.c3g-app.sd4h.ca` |
+| 6 | No API answers at `--url-root`, the path isn't one of its routes, or the route takes another method | Use the API's address alone, e.g. `https://project-tracking.c3g-app.sd4h.ca`; for `route`, give `--method` |
+| 7 | The API or its database failed (`ServerError (HTTP 500)`), not the request | Report the error with its reference and your payload; check what was saved before sending it again |
 
 ## Test the client on a local server (developer mode)
 Install pt-cli in dev mode, with pip's `-e` option. This mode applies your source code changes to the installation automatically.
@@ -180,7 +181,6 @@ pt-cli --url-root http://127.0.0.1:5000 help
 pt-cli --url-root http://127.0.0.1:5000 route /admin/create_project/my-project --method POST
 # Creating a project with metadata
 pt-cli --url-root http://127.0.0.1:5000 admin create-project --name my-project --ext-id 1 --ext-src lims
-| 7 | The API or its database failed (`ServerError (HTTP 500)`), not the request | Report the error with its reference and your payload; check what was saved before sending it again |
 # Should return
 # {"creation": "2023-04-13T13:50:39.781030", "id": 1, "name": "MY-PROJECT", "tablename": "project"}
 # Checking what projects are available

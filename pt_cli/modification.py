@@ -108,11 +108,11 @@ class Delete(AddCMD):
             self.delete_input = safe_json_loads(self.delete_input)
             self.delete_input["cascade_down"] = True
             self.delete_input = json.dumps(self.delete_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade_up:
+        if parsed_args.cascade_up:
             self.delete_input = safe_json_loads(self.delete_input)
             self.delete_input["cascade_up"] = True
             self.delete_input = json.dumps(self.delete_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade:
+        if parsed_args.cascade:
             self.delete_input = safe_json_loads(self.delete_input)
             self.delete_input["cascade"] = True
             self.delete_input = json.dumps(self.delete_input, ensure_ascii=False, indent=4)
@@ -166,11 +166,11 @@ class UnDelete(AddCMD):
             self.undelete_input = safe_json_loads(self.undelete_input)
             self.undelete_input["cascade_down"] = True
             self.undelete_input = json.dumps(self.undelete_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade_up:
+        if parsed_args.cascade_up:
             self.undelete_input = safe_json_loads(self.undelete_input)
             self.undelete_input["cascade_up"] = True
             self.undelete_input = json.dumps(self.undelete_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade:
+        if parsed_args.cascade:
             self.undelete_input = safe_json_loads(self.undelete_input)
             self.undelete_input["cascade"] = True
             self.undelete_input = json.dumps(self.undelete_input, ensure_ascii=False, indent=4)
@@ -224,11 +224,11 @@ class Deprecate(AddCMD):
             self.deprecate_input = safe_json_loads(self.deprecate_input)
             self.deprecate_input["cascade_down"] = True
             self.deprecate_input = json.dumps(self.deprecate_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade_up:
+        if parsed_args.cascade_up:
             self.deprecate_input = safe_json_loads(self.deprecate_input)
             self.deprecate_input["cascade_up"] = True
             self.deprecate_input = json.dumps(self.deprecate_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade:
+        if parsed_args.cascade:
             self.deprecate_input = safe_json_loads(self.deprecate_input)
             self.deprecate_input["cascade"] = True
             self.deprecate_input = json.dumps(self.deprecate_input, ensure_ascii=False, indent=4)
@@ -282,11 +282,11 @@ class UnDeprecate(AddCMD):
             self.undeprecate_input = safe_json_loads(self.undeprecate_input)
             self.undeprecate_input["cascade_down"] = True
             self.undeprecate_input = json.dumps(self.undeprecate_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade_up:
+        if parsed_args.cascade_up:
             self.undeprecate_input = safe_json_loads(self.undeprecate_input)
             self.undeprecate_input["cascade_up"] = True
             self.undeprecate_input = json.dumps(self.undeprecate_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade:
+        if parsed_args.cascade:
             self.undeprecate_input = safe_json_loads(self.undeprecate_input)
             self.undeprecate_input["cascade"] = True
             self.undeprecate_input = json.dumps(self.undeprecate_input, ensure_ascii=False, indent=4)
@@ -341,11 +341,11 @@ class Curate(AddCMD):
             self.curate_input = safe_json_loads(self.curate_input)
             self.curate_input["cascade_down"] = True
             self.curate_input = json.dumps(self.curate_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade_up:
+        if parsed_args.cascade_up:
             self.curate_input = safe_json_loads(self.curate_input)
             self.curate_input["cascade_up"] = True
             self.curate_input = json.dumps(self.curate_input, ensure_ascii=False, indent=4)
-        elif parsed_args.cascade:
+        if parsed_args.cascade:
             self.curate_input = safe_json_loads(self.curate_input)
             self.curate_input["cascade"] = True
             self.curate_input = json.dumps(self.curate_input, ensure_ascii=False, indent=4)

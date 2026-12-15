@@ -72,6 +72,8 @@ class WrongUrlError(Error):
 
 # Seconds before pt-cli says it is still waiting for the API, then how often it updates the count
 WAIT_NOTICE, WAIT_UPDATE = 5, 5
+# Seconds to open the connection; no limit on the answer: a long ingest is normal (Ctrl-C stops waiting)
+CONNECT_TIMEOUT = 15
 STOPPED_READ = ("The API may still work on this request for a while (a query stops after 2 minutes at most); "
                 "sending it again is safe.")
 STOPPED_WRITE = ("The API will still finish this write: check what it did (e.g. with route or digest) before "
@@ -112,6 +114,9 @@ class waiting_notice:
 
     def __exit__(self, *exc):
         self.done.set()
+        if getattr(self, "thread", None):
+            # It may be writing its last count: wait for it, or that line would stay after the clear
+            self.thread.join()
         if self.shown:
             sys.stderr.write("\r" + " " * 60 + "\r")
             sys.stderr.flush()
@@ -177,7 +182,8 @@ class BearerToken():
         from c3g_oidc.client import DeviceLoginError
         try:
             return session.get_access_token(interactive=False)
-        except DeviceLoginError:
+        # An empty or corrupt token file, or a refresh answer without a token: as without a token (exit 3)
+        except (DeviceLoginError, requests.RequestException, ValueError, KeyError, OSError):
             if login and self.interactive():
                 return self.login()
             return None
@@ -356,14 +362,14 @@ class OAuthNego():
         """
         try:
             with waiting_notice():
-                return self.s.request(method, url, **kwargs)
+                return self.s.request(method, url, timeout=(CONNECT_TIMEOUT, None), **kwargs)
         except KeyboardInterrupt:
             sys.stderr.write("\nStopped waiting. " + (STOPPED_READ if method == "GET" else STOPPED_WRITE) + "\n")
             sys.exit(130)
         except requests.exceptions.SSLError:
             reason = "its TLS certificate isn't valid (is it the API?)"
-        except requests.exceptions.Timeout:
-            reason = "it didn't answer in time"
+        except requests.exceptions.ConnectTimeout:
+            reason = f"no connection within {CONNECT_TIMEOUT} s (wrong address, VPN or firewall?)"
         except requests.exceptions.ConnectionError:
             reason = "the connection failed (no server at this name and port, or the connection was cut)"
             if method != "GET":
@@ -378,8 +384,13 @@ class OAuthNego():
         """Send the request once, logging in when needed: the response, or an Error."""
         url = f"{self.root}/{path}"
         response = self.send(method, url, data=data, headers=self.token.headers())
-        # The API answers its errors in its envelope (400, 409): a bare 404 or 405 is a wrong address or path
-        if response.status_code in (404, 405) and "DB_ACTION_ERROR" not in response.text:
+        # The API answers its errors in its envelope (400, 409): a bare 404 is a wrong address or path, a bare 405
+        # a route that exists but takes another method
+        if response.status_code == 405 and "DB_ACTION_ERROR" not in response.text:
+            allowed = response.headers.get("Allow", "")
+            raise WrongUrlError(f"{method} {url} exists but doesn't accept {method}"
+                                + (f" (it takes {allowed})" if allowed else "") + ": use route --method.")
+        if response.status_code == 404 and "DB_ACTION_ERROR" not in response.text:
             raise WrongUrlError(
                 f"{method} {url} isn't a route of the API (HTTP {response.status_code}): check the path. {URL_HINT}"
             )

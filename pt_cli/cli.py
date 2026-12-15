@@ -104,7 +104,8 @@ def main(args=None, set_logger=True):
     url_root = urllib.parse.urlparse(config['url_root'])
 
     if not url_root.scheme:
-        url_root._replace(scheme='http')
+        # A bare host parses as a path: parse it again as an https address (the API's addresses are https)
+        url_root = urllib.parse.urlparse(f"https://{config['url_root']}")
 
     if parsed.info:
         if not config['token_file']:

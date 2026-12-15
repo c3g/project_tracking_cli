@@ -226,11 +226,14 @@ class OncoanalyserSamplesheet(ReadsetFile):
         groups = {}
         for row in samplesheet:
             groups.setdefault(row["group_id"], []).append(row)
+        # The API checks group names, but a file name from a server stays in --output-dir all the same; all checked
+        # first, so a bad one leaves no partial set of samplesheets
+        for group_id in groups:
+            if not isinstance(group_id, str) or not group_id or group_id != os.path.basename(group_id) \
+                    or group_id in (".", "..") or "\\" in group_id:
+                raise BadArgumentError(f"Group id {group_id!r} can't be a file name: no samplesheet written.")
         os.makedirs(self.output_file, exist_ok=True)
         for group_id, rows in groups.items():
-            # The API checks group names, but a file name from a server stays in --output-dir all the same
-            if not group_id or group_id != os.path.basename(group_id) or group_id in (".", "..") or "\\" in group_id:
-                raise BadArgumentError(f"Group id {group_id!r} can't be a file name: nothing written for it.")
             path = os.path.join(self.output_file, f"{group_id}.samplesheet.csv")
             with open(path, "w", encoding="utf-8", newline="") as out_samplesheet:
                 csv_writer = csv.DictWriter(out_samplesheet, fieldnames=self.SAMPLESHEET_HEADER, lineterminator="\n")
@@ -499,6 +502,9 @@ class Delivery(AddCMD):
 
     def json_to_delivery(self):
         delivery = self.delivery
+        if isinstance(delivery, dict) and not delivery.get("DB_ACTION_OUTPUT"):
+            sys.stdout.write("Nothing returned.")
+            return
         if not self.output_file:
             if isinstance(delivery, str):
                 soup = bs4.BeautifulSoup(delivery, features="html5lib")

@@ -1,4 +1,3 @@
 ---
   url_root: https://project-tracking.c3g-app.dev-sd4h.ca
   session_file: ~/.pt_cli
-  project: moh-q
